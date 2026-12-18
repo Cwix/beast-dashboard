@@ -2562,7 +2562,10 @@ function renderRail() {
     const nm = kind === 'claude' ? (isNewChat(it.name) ? chatTitle(cl) : cl?.label || (tuck ? (i.wt ? it.project : '#' + (i.n || 1)) : it.project)) : it.rename || (kind === 'dev' ? it.project : it.name);
     const fl = flat && kind === 'claude' ? FEAT.railflat.names(it, project, tuck, nm, i ? (i.wt ? it.project : '#' + (i.n || 1)) : nm) : null;
     const subline = sub(it); const pill = cl ? statePill(cl, it.name, true) : null; const age = cl?.since && st !== 'unknown' ? ago(cl.since).replace(/\.\d+/, '') : '';
-    return h('button', { class: 'rrow k-' + kind + ' st-' + st + (tuck ? ' sub' : '') + (act === it.name ? ' on' : '') + (needsYou(cl) ? ' need' : '') + (cl?.settled ? ' settled' : ''), title: it.name + (cl ? ' · ' + stateLabel(cl) : '') + (cl?.settled ? ' · ' + (cl.settled.until ? 'snoozed' : 'settled') : ''), onclick: () => openTerm(it.name) },
+    return h('button', { class: 'rrow k-' + kind + ' st-' + st + (tuck ? ' sub' : '') + (act === it.name ? ' on' : '') + (needsYou(cl) ? ' need' : '') + (cl?.settled ? ' settled' : ''), title: it.name + (cl ? ' · ' + stateLabel(cl) : '') + (cl?.settled ? ' · ' + (cl.settled.until ? 'snoozed' : 'settled') : ''), onclick: () => openTerm(it.name),
+      // right-click (or the menu key): rename or kill any session (killSession asks first)
+      oncontextmenu: ev => { ev.preventDefault(); const shown = fl ? fl.name : nm; const who = tuck && shown.startsWith('#') ? it.project + ' ' + shown : shown;
+        openMenu(ev, [{ label: 'Rename…', icon: 'pencil', onclick: () => renameDialog(it.name) }, { label: 'Kill session', icon: 'power', danger: true, onclick: () => killSession(it.name, who) }]); } },
       kind === 'claude' && !tuck ? h('span', { class: 'rav' }, avatar(it.pid, 'sm'), h('i', { class: 'rdot' })) : h('i', { class: 'rdot' }),
       h('span', { class: 'rtx' }, h('span', { class: 'rnm' }, h('b', null, fl ? fl.name : nm), i && i.n && !(tuck && !cl?.label && !i.wt) ? h('em', null, '#' + i.n) : null, i && i.wt ? h('em', { class: 'wt' }, ico('branch', 11), ' ' + i.wt.name) : null, kind === 'claude' && multiAcct() && it.account !== 'personal' ? h('em', { class: 'racc ' + it.account, title: 'Claude Code account: ' + acct(it.account) }, acct(it.account).slice(0, 1)) : null),
         fl && fl.line ? h('span', { class: 'rtl' }, fl.line) : null,
