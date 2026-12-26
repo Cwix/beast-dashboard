@@ -168,8 +168,9 @@ When another chat waits for you, the open one ends with a **Next** line: tap it 
 between. The number on the back button says how many others wait. A chat at its usage limit is counted there, but
 **Next** passes over it, because you cannot do anything in it yet.
 
-**Settings → Sessions → Suggested reply on the phone** shows a possible next message above the box when Claude is done. A
-tap puts it into the box; you still press send. It costs one extra request after every turn, so it is off at first.
+**Settings → Sessions → Suggested reply** shows a possible next message above the box when Claude is done. A tap puts it
+into the box; you still press send. On a computer it waits in the empty box, and Tab takes it. It costs one extra
+request after every turn, so it is off at first.
 
 To get messages when a chat finishes or needs you:
 

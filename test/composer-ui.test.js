@@ -396,9 +396,58 @@ test('no suggestion over a draft or an attached file, a card, a queued message, 
   none(({ ctx }) => { ctx.claudeOf('claude-a').state = 'working'; });
 });
 
-test('on the computer there is no suggestion line', () => {
+const hinted = (text = 'Run the tests', id = 's1') => {
   const env = boot();
-  env.lv.suggestion = { id: 's1', text: 'Run the tests' };
+  env.ctx.liveOf = () => env.lv;
+  env.lv.suggestion = { id, text };
   env.ctx.FEAT.suggest.onState();
-  assert.strictEqual(line(env.box), null);
+  return env;
+};
+
+test('on the computer the suggestion waits in the empty box, and Tab takes it without sending', () => {
+  const { box, ta, calls, drafts } = hinted();
+  assert.strictEqual(line(box), null);
+  assert.strictEqual(ta().placeholder, 'Run the tests   ⇥ Tab');
+  let held = 0;
+  const tab = more => ta().fire('keydown', { key: 'Tab', preventDefault: () => held++, ...more });
+  tab({ shiftKey: true });
+  assert.strictEqual(ta().value, '');
+  tab();
+  assert.strictEqual(ta().value, 'Run the tests');
+  assert.strictEqual(drafts['claude-a'], 'Run the tests');
+  assert.strictEqual(ta().placeholder, 'Message Claude…');
+  tab();
+  assert.strictEqual(held, 1);
+  assert.deepStrictEqual(calls, []);
+});
+
+test('typing on the computer drops the suggestion for good, and the next one shows once', () => {
+  const { ta, lv, ctx } = hinted();
+  ta().value = 'n';
+  ta().fire('input');
+  ta().value = '';
+  ta().fire('input');
+  assert.strictEqual(ta().placeholder, 'Message Claude…');
+  lv.suggestion = { id: 's2', text: 'Commit it' };
+  ctx.FEAT.suggest.onState();
+  ctx.FEAT.suggest.onState();
+  assert.strictEqual(ta().placeholder, 'Commit it   ⇥ Tab');
+});
+
+test('the box gets its own hint back when a turn starts, asks, or a specialist call held the box', () => {
+  const { box, paint, ta, lv, ctx } = hinted();
+  lv.state = 'permission';
+  paint({ state: 'permission' });
+  assert.strictEqual(ta().placeholder, 'answer above, or type a message…');
+  lv.state = 'idle';
+  paint({ state: 'idle' });
+  assert.strictEqual(ta().placeholder, 'Run the tests   ⇥ Tab');
+  const sync = () => ctx.FEAT.suggest.composerShown(box), before = ta().placeholder;
+  Object.assign(ta(), { disabled: true, placeholder: 'held' });
+  delete lv.suggestion;
+  sync();
+  assert.strictEqual(ta().placeholder, 'held');
+  Object.assign(ta(), { disabled: false, placeholder: before });
+  sync();
+  assert.strictEqual(ta().placeholder, 'Message Claude…');
 });
